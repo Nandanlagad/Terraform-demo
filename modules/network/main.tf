@@ -90,10 +90,9 @@ resource "aws_route_table_association" "rta_2" {
   subnet_id      = aws_subnet.subnet_2.id
   route_table_id = aws_route_table.web_rt.id
 }
+
 resource "aws_route_table" "private_rt" {
-
-  count = var.db_subnet_cidr != null ? 1 : 0
-
+  count  = var.db_subnet_cidr != null ? 1 : 0
   vpc_id = aws_vpc.main.id
 
   tags = {
@@ -103,26 +102,32 @@ resource "aws_route_table" "private_rt" {
     owner       = "Nandan"
   }
 }
+
 resource "aws_route_table_association" "db_rta" {
-
-  count = var.db_subnet_cidr != null ? 1 : 0
-
+  count          = var.db_subnet_cidr != null ? 1 : 0
   subnet_id      = aws_subnet.db_subnet[0].id
   route_table_id = aws_route_table.private_rt[0].id
 }
 
 resource "aws_security_group" "web_sg" {
-
-  name = var.security_group_name
+  name        = var.security_group_name
   description = "Security group for web instance"
-
-  vpc_id = aws_vpc.main.id
+  vpc_id      = aws_vpc.main.id
 
   ingress {
+    description = "SSH from the permitted public IP"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = ["103.150.138.238/32"]
+  }
+
+  ingress {
+    description = "Flask App"
+    from_port   = 5001
+    to_port     = 5001
+    protocol    = "tcp"
+    cidr_blocks = ["59.184.217.66/32"]
   }
 
   egress {
@@ -134,11 +139,8 @@ resource "aws_security_group" "web_sg" {
 
   tags = {
     Name        = var.security_group_name
-    Name        = var.security_group_name
     environment = "production"
     created_by  = "terraform"
     owner       = "Nandan"
   }
-
 }
-

@@ -117,3 +117,20 @@ module "compute_db" {
 }
 
 
+
+data "aws_caller_identity" "current" {}
+
+module "github_oidc" {
+  source = "./modules/github-oidc"
+
+  github_repository = "Nandanlagad/docker-aws-project"
+  github_branch     = "main"
+
+  role_name = "github-actions-deploy-role"
+
+  aws_account_id = data.aws_caller_identity.current.account_id
+  aws_region     = "ap-south-1"
+
+  ec2_instance_id  = module.compute.instance_id
+  ec2_instance_arn = module.compute.instance_arn
+}
