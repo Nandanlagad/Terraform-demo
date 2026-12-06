@@ -35,7 +35,8 @@ module "compute" {
 
   subnet_id = module.network.subnet_1_id
 
-  security_group_id = module.network.security_group_id
+  security_group_id    = module.network.security_group_id
+  iam_instance_profile = module.iam.instance_profile_name
 
   instance_name = local.instance_name
   key_name      = "web-instance-key"

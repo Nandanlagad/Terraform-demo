@@ -1,5 +1,6 @@
 # Terraform directories
 .terraform/
+modules/**/.terraform.lock.hcl
 
 # Terraform state
 *.tfstate
@@ -10,8 +11,12 @@
 *.tfvars.json
 
 # Terraform plan files
+tfplan
+tfplan-*
 *.tfplan
 tfplan*
+
+# Backup files
 *.backup
 
 # Crash logs
@@ -23,11 +28,3 @@ override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
-.terraform.lock.hcl
-*.tfvars
-*.tfvars.json
-*.backup
-tfplan*
-
-# Provider dependency lock file
-# Keep .terraform.lock.hcl committed for reproducible provider versions.
