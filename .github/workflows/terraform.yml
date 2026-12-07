@@ -56,6 +56,7 @@ jobs:
   apply:
     name: Terraform Apply
     needs: plan
+    if: false
     runs-on: ubuntu-latest
     environment: prod
 

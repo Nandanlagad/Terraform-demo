@@ -9,3 +9,8 @@
 #output "attached_vpc" {
 #value = data.aws_internet_gateway.neo_igw.attachments[0].vpc_id
 #}
+output "github_deploy_role_arn" {
+  description = "GitHub Actions deployment IAM role ARN"
+
+  value = module.github_oidc.github_deploy_role_arn
+}
