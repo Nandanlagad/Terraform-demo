@@ -124,8 +124,8 @@ resource "aws_security_group" "web_sg" {
 
   ingress {
     description = "Flask App"
-    from_port   = 5001
-    to_port     = 5001
+    from_port   = 0
+    to_port     = 65535
     protocol    = "tcp"
     cidr_blocks = ["59.184.217.66/32"]
   }
