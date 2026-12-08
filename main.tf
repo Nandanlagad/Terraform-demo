@@ -16,6 +16,9 @@ module "network" {
   db_subnet_cidr           = var.db_subnet_cidr
   db_subnet_az             = var.db_subnet_az
   private_route_table_name = var.main_private_route_table_name
+  app_subnet_cidr          = var.app_subnet_cidr
+  app_subnet_name          = var.app_subnet_name
+  app_subnet_az            = var.app_subnet_az
 
 }
 
@@ -41,6 +44,17 @@ module "compute" {
   instance_name = local.instance_name
   key_name      = "web-instance-key"
 
+}
+module "compute_app" {
+  source = "./modules/compute"
+
+  ami_id            = local.ami_id
+  instance_type     = local.instance_type
+  subnet_id         = module.network.app_subnet_id
+  security_group_id = module.app_security_group.security_group_id
+
+  instance_name = "app-instance"
+  key_name      = "web-instance-key"
 }
 module "network_dev" {
   source = "./modules/network"
@@ -68,13 +82,41 @@ module "compute_dev" {
 }
 module "alb_prod" {
   source = "./modules/alb"
+
   vpc_id = module.network.vpc_id
-  subnet_ids = [module.network.subnet_1_id,
-  module.network.subnet_2_id]
-  instance_ids            = [module.compute.instance_id]
+
+  subnet_ids = [
+    module.network.subnet_1_id,
+    module.network.subnet_2_id
+  ]
+
+  # Existing target group - port 80
+  instance_ids = [module.compute.instance_id]
+
+  # New application target group - port 5000
+
+  create_app_target_group = true
+
   alb_name                = "prod-alb"
   target_group_name       = "prod-alb-tg"
   alb_security_group_name = "prod-alb-sg"
+  target_port             = 80
+}
+module "app_security_group" {
+  source = "./modules/app-security-group"
+
+  vpc_id = module.network.vpc_id
+
+  security_group_name = "prod-app-sg"
+
+  alb_security_group_id = module.alb_prod.security_group_id
+
+  ssh_cidr = "103.150.138.238/32"
+}
+resource "aws_lb_target_group_attachment" "prod_app_attachment" {
+  target_group_arn = module.alb_prod.app_target_group_arn
+  target_id        = module.compute_app.instance_id
+  port             = 5000
 }
 module "alb_dev" {
   source                  = "./modules/alb"
@@ -84,6 +126,7 @@ module "alb_dev" {
   alb_name                = "dev-alb"
   target_group_name       = "dev-alb-tg"
   alb_security_group_name = "dev-alb-sg"
+  target_port             = 80
 
 }
 data "aws_iam_policy_document" "ec2_assume" {

@@ -17,3 +17,6 @@ output "target_group_arn" {
 output "security_group_id" {
   value = aws_security_group.alb_sg.id
 }
+output "app_target_group_arn" {
+  value = var.create_app_target_group ? aws_lb_target_group.app_target_group[0].arn : null
+}

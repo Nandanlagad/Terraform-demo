@@ -60,3 +60,17 @@ variable "subnet_2_name" {
   type    = string
   default = null
 }
+variable "app_subnet_cidr" {
+  type    = string
+  default = null
+}
+
+variable "app_subnet_name" {
+  type    = string
+  default = null
+}
+
+variable "app_subnet_az" {
+  type    = string
+  default = null
+}
