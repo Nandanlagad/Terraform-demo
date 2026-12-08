@@ -66,7 +66,7 @@ resource "aws_lb_target_group" "alb_target_group" {
 }
 resource "aws_lb_target_group" "app_target_group" {
   name     = "prod-app-tg"
-  count = var.create_app_target_group ? 1 : 0
+  count    = var.create_app_target_group ? 1 : 0
   port     = 5000
   protocol = "HTTP"
   vpc_id   = var.vpc_id
