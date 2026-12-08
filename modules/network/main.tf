@@ -42,6 +42,20 @@ resource "aws_subnet" "db_subnet" {
     owner       = "Nandan"
   }
 }
+resource "aws_subnet" "app_subnet" {
+  count                   = var.app_subnet_cidr != null ? 1 : 0
+  vpc_id                  = aws_vpc.main.id
+  cidr_block              = var.app_subnet_cidr
+  availability_zone       = var.app_subnet_az
+  map_public_ip_on_launch = true
+
+  tags = {
+    Name        = var.app_subnet_name
+    environment = "production"
+    created_by  = "terraform"
+    owner       = "Nandan"
+  }
+}
 resource "aws_vpc" "main" {
 
   cidr_block = var.vpc_cidr
@@ -108,7 +122,11 @@ resource "aws_route_table_association" "db_rta" {
   subnet_id      = aws_subnet.db_subnet[0].id
   route_table_id = aws_route_table.private_rt[0].id
 }
-
+resource "aws_route_table_association" "app_rta" {
+  count          = var.app_subnet_cidr != null ? 1 : 0
+  subnet_id      = aws_subnet.app_subnet[0].id
+  route_table_id = aws_route_table.web_rt.id
+}
 resource "aws_security_group" "web_sg" {
   name        = var.security_group_name
   description = "Security group for web instance"

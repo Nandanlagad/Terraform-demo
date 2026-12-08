@@ -147,3 +147,15 @@ variable "iam_role_name_db" {
   type        = string
   description = "IAM role name for the database"
 }
+
+variable "app_subnet_cidr" {
+  type = string
+}
+
+variable "app_subnet_name" {
+  type = string
+}
+
+variable "app_subnet_az" {
+  type = string
+}

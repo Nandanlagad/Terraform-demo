@@ -27,3 +27,16 @@ variable "alb_security_group_name" {
   type        = string
   description = "ALB Security Group name"
 }
+variable "target_port" {
+  type        = number
+  description = "Port on which the application listens"
+}
+variable "create_app_target_group" {
+  type        = bool
+  default     = false
+  description = "Whether to create an application target group"
+}
+variable "app_instance_ids" {
+  type    = list(string)
+  default = []
+}
