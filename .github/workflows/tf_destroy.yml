@@ -1,21 +1,158 @@
-name: Destroy Terraform Resources
+
+name: Selective Terraform Destroy
+
 on:
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ap-south-1
+  TF_IN_AUTOMATION: "true"
+
 jobs:
-  destroy:
+  destroy-plan:
+    name: Generate Selective Destroy Plan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Terraform Init
+        run: terraform init
+
+      - name: Generate Selective Destroy Plan
+        run: |
+          terraform plan -destroy -input=false \
+            -var-file=terraform-ci.tfvars \
+            -target=module.compute_app \
+            -target=aws_lb_target_group_attachment.prod_app_attachment \
+            -target=module.app_security_group \
+            -target=module.alb_prod \
+            -target=module.alb_dev \
+            -target=module.compute_dev \
+            -target=module.compute_db \
+            -target=module.iam_db \
+            -target=module.github_oidc \
+            -target=module.network_dev \
+            -target=module.network.aws_subnet.subnet_2 \
+            -target='module.network.aws_subnet.db_subnet[0]' \
+            -target='module.network.aws_subnet.app_subnet[0]' \
+            -target=module.network.aws_route_table_association.rta_2 \
+            -target='module.network.aws_route_table_association.db_rta[0]' \
+            -target='module.network.aws_route_table_association.app_rta[0]' \
+            -target='module.network.aws_route_table.private_rt[0]' \
+            -out=tfplan
+
+      - name: Validate Destroy Plan
+        run: |
+          terraform show -json tfplan > plan.json
+
+          jq -e '
+            [
+              "aws_lb_target_group_attachment.prod_app_attachment",
+              "module.alb_dev.aws_lb.alb",
+              "module.alb_dev.aws_lb_listener.alb_listener",
+              "module.alb_dev.aws_lb_target_group.alb_target_group",
+              "module.alb_dev.aws_lb_target_group_attachment.alb_target_group_attachment[0]",
+              "module.alb_dev.aws_security_group.alb_sg",
+              "module.alb_prod.aws_lb.alb",
+              "module.alb_prod.aws_lb_listener.alb_listener",
+              "module.alb_prod.aws_lb_target_group.alb_target_group",
+              "module.alb_prod.aws_lb_target_group.app_target_group[0]",
+              "module.alb_prod.aws_lb_target_group_attachment.alb_target_group_attachment[0]",
+              "module.alb_prod.aws_security_group.alb_sg",
+              "module.app_security_group.aws_security_group.app_sg",
+              "module.compute_app.aws_instance.web_instance",
+              "module.compute_dev.aws_instance.web_instance",
+              "module.compute_db.aws_instance.web_instance",
+              "module.iam_db.aws_iam_instance_profile.app_profile",
+              "module.iam_db.aws_iam_role.app_role",
+              "module.iam_db.aws_iam_role_policy_attachment.ssm_core",
+              "module.github_oidc.aws_iam_policy.ssm_deployment",
+              "module.github_oidc.aws_iam_role.github_deploy_role",
+              "module.github_oidc.aws_iam_role_policy_attachment.ssm_deployment",
+              "module.network_dev.aws_internet_gateway.web_igw",
+              "module.network_dev.aws_route_table.web_rt",
+              "module.network_dev.aws_route_table_association.rta_1",
+              "module.network_dev.aws_route_table_association.rta_2",
+              "module.network_dev.aws_security_group.web_sg",
+              "module.network_dev.aws_subnet.subnet_1",
+              "module.network_dev.aws_subnet.subnet_2",
+              "module.network_dev.aws_vpc.main",
+              "module.network.aws_subnet.subnet_2",
+              "module.network.aws_subnet.db_subnet[0]",
+              "module.network.aws_subnet.app_subnet[0]",
+              "module.network.aws_route_table_association.rta_2",
+              "module.network.aws_route_table_association.db_rta[0]",
+              "module.network.aws_route_table_association.app_rta[0]",
+              "module.network.aws_route_table.private_rt[0]"
+            ] as $allowed
+            |
+            [
+              .resource_changes[]?
+              | select(.change.actions | index("delete"))
+              | .address as $addr
+              | select(($allowed | index($addr)) == null)
+              | $addr
+            ] as $unexpected
+            |
+            if ($unexpected | length) == 0
+            then true
+            else error("Unexpected deletions: \($unexpected)")
+            end
+          ' plan.json
+
+      - name: Display Destroy Plan
+        run: terraform show -no-color tfplan
+
+      - name: Upload Destroy Plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: selective-destroy-plan
+          path: tfplan
+          retention-days: 1
+
+  destroy-apply:
+    name: Apply Reviewed Destroy Plan
+    needs: destroy-plan
     runs-on: ubuntu-latest
     environment: prod
+
     steps:
-    - uses: actions/checkout@v4
-    - uses: hashicorp/setup-terraform@v3
-    - name: Configure AWS Credentials
-      uses: aws-actions/configure-aws-credentials@v4
-      with:
-        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-        aws-region: ${{ secrets.AWS_REGION }}
-    - name: Terraform Init
-      run: terraform init
-    - name: Terraform Destroy
-      run: terraform destroy -auto-approve
-    
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Terraform Init
+        run: terraform init
+
+      - name: Download Destroy Plan
+        uses: actions/download-artifact@v4
+        with:
+          name: selective-destroy-plan
+          path: .
+
+      - name: Apply Reviewed Destroy Plan
+        run: terraform apply -input=false -auto-approve tfplan
