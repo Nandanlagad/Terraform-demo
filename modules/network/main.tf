@@ -13,7 +13,7 @@ resource "aws_subnet" "subnet_1" {
   }
 }
 resource "aws_subnet" "subnet_2" {
-
+  count                   = var.subnet_2_cidr != null ? 1 : 0
   vpc_id                  = aws_vpc.main.id
   cidr_block              = var.subnet_2_cidr
   availability_zone       = var.az_2
@@ -101,8 +101,9 @@ resource "aws_route_table_association" "rta_1" {
 }
 
 resource "aws_route_table_association" "rta_2" {
-  subnet_id      = aws_subnet.subnet_2.id
+  subnet_id      = aws_subnet.subnet_2[0].id
   route_table_id = aws_route_table.web_rt.id
+  count          = var.subnet_2_cidr != null ? 1 : 0
 }
 
 resource "aws_route_table" "private_rt" {
