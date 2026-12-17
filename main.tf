@@ -139,16 +139,27 @@ data "aws_iam_policy_document" "ec2_assume" {
     }
   }
 }
+data "aws_iam_policy_document" "db_assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["rds.amazonaws.com"]
+    }
+  }
+}
 
 module "iam" {
-  source             = "./modules/iam"
+  source = "./modules/iam"
+
+  # Existing EC2 IAM role
   role_name          = var.iam_role_name
   assume_role_policy = data.aws_iam_policy_document.ec2_assume.json
-}
-module "iam_db" {
-  source             = "./modules/iam"
-  role_name          = var.iam_role_name_db
-  assume_role_policy = data.aws_iam_policy_document.ec2_assume.json
+
+  # New DB IAM role
+  db_role_name          = var.iam_role_name_db
+  db_assume_role_policy = data.aws_iam_policy_document.db_assume.json
 }
 module "compute_db" {
   source            = "./modules/compute"
