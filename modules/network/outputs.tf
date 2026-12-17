@@ -20,3 +20,6 @@ output "db_subnet_id" {
 output "app_subnet_id" {
   value = length(aws_subnet.app_subnet) > 0 ? aws_subnet.app_subnet[0].id : null
 }
+output "db_security_group_id" {
+  value = length(aws_security_group.db_sg) > 0 ? aws_security_group.db_sg[0].id : null
+}
