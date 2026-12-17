@@ -42,4 +42,5 @@ iam_role_name_db              = "db-role"
 app_subnet_cidr               = "10.0.2.0/24"
 app_subnet_name               = "prod-app-subnet"
 app_subnet_az                 = "ap-south-1b"
+db_security_group_name = "db-security-group"
     
