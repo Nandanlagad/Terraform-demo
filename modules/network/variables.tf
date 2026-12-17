@@ -22,6 +22,9 @@ variable "route_table_name" {
 variable "igw_name" {
   type = string
 }
+variable "db_security_group_name" {
+  type = string
+}
 
 variable "vpc_name" {
   type = string

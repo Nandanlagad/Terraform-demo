@@ -159,3 +159,7 @@ variable "app_subnet_name" {
 variable "app_subnet_az" {
   type = string
 }
+variable "db_security_group_name" {
+  description = "Name of DB security group"
+  type        = string
+}

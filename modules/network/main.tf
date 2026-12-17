@@ -163,3 +163,31 @@ resource "aws_security_group" "web_sg" {
     owner       = "Nandan"
   }
 }
+resource "aws_security_group" "db_sg" {
+  count       = var.db_subnet_cidr != null ? 1 : 0
+  name        = var.db_security_group_name
+  description = "Security group for db instance"
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    description     = "MySQL from web instance"
+    from_port       = 3306
+    to_port         = 3306
+    protocol        = "tcp"
+    security_groups = [aws_security_group.web_sg.id]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name        = var.db_security_group_name
+    environment = "production"
+    created_by  = "terraform"
+    owner       = "Nandan"
+  }
+}
