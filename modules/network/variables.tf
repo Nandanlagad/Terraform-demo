@@ -7,7 +7,8 @@ variable "subnet_1_cidr" {
 }
 
 variable "subnet_2_cidr" {
-  type = string
+  type    = string
+  default = null
 }
 
 variable "security_group_name" {
@@ -31,7 +32,8 @@ variable "az_1" {
 }
 
 variable "az_2" {
-  type = string
+  type    = string
+  default = null
 }
 
 variable "db_subnet_name" {

@@ -7,7 +7,7 @@ output "subnet_1_id" {
 }
 
 output "subnet_2_id" {
-  value = aws_subnet.subnet_2.id
+  value = length(aws_subnet.subnet_2) > 0 ? aws_subnet.subnet_2[0].id : null
 }
 
 output "security_group_id" {
